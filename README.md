@@ -1,337 +1,508 @@
 # 🛡 InnoVista Data Platform
 
-> **Real-Time Weather Data Reliability Pipeline**  
+> **Real-Time Data Reliability Pipeline**
 > Fetch → Normalize → Validate → Warehouse → Drift Detection → Dashboard
 
-A production-grade data engineering pipeline that ingests hourly weather data for 20 Indian cities from the Open-Meteo API, enforces data quality rules, archives payloads to AWS S3 (optional), stores clean records in MySQL, detects statistical drift via Z-score analysis, and visualises everything on a live Streamlit dashboard.
+A production-grade data engineering platform built with Python that ingests hourly weather data from the Open-Meteo API, validates incoming records, quarantines bad data, archives raw payloads to AWS S3, detects statistical drift using Z-score analysis, and visualizes pipeline health through an interactive Streamlit dashboard.
 
 ---
 
-## Architecture Overview
+# 📌 Project Overview
 
-```
+Most data engineering projects focus only on extracting and loading data. In real-world systems, the bigger challenge is ensuring that the data is trustworthy before it reaches analytics dashboards, machine learning models, or business reports.
+
+InnoVista simulates how modern data engineering teams build reliable data pipelines by implementing:
+
+* Real-time data ingestion
+* Schema normalization
+* Data quality validation
+* Quarantine workflows
+* Raw data lineage and replay
+* Statistical drift detection
+* Alert lifecycle management
+* Operational metrics logging
+* Monitoring dashboards
+* Automated scheduling
+
+The platform ensures that only validated, trustworthy data is loaded into the warehouse while preserving failed records for investigation and alerting engineers when data distributions shift unexpectedly.
+
+---
+
+# 🎯 Business Problem
+
+Organizations rely on external APIs and third-party data providers for analytics and forecasting. If incoming data becomes corrupted, incomplete, duplicated, stale, or statistically abnormal, it can lead to:
+
+* Incorrect dashboards and business reports
+* Faulty machine learning predictions
+* Poor operational decisions
+* Reduced trust in analytics systems
+* Downstream pipeline failures
+
+InnoVista addresses this problem by building a reliability-focused data platform that validates, monitors, and observes the health of incoming data before it reaches analytical systems.
+
+---
+
+# 🏗 Architecture
+
+```text
 Open-Meteo API
-     │
-     ▼
-[fetch_api.py]  ──── HTTP GET (retry + backoff) for 20 cities
-     │
-     ▼
-[s3_writer.py]  ──── Archive raw payloads → S3 raw/  (optional)
-     │
-     ▼
-[normalizer.py] ──── Raw JSON → Internal event schema (closest hourly index)
-     │
-     ▼
-[validator.py]  ──── 7 sequential quality rules → passed / failed lists
-     │
-   ┌─┴──────────────────┐
-   ▼                    ▼
-[loader.py]       [quarantine.py]
-MySQL             MySQL quarantine_log
-clean_weather     + S3 quarantine/ (optional)
-_events
-   │
-   ▼
-[detector.py] ──── Z-score per city × metric vs 7-day baseline
-   │
-   ▼
-[alert_logger.py] ── drift_alerts table (insert / auto-resolve)
-   │
-   ▼
-[metrics_logger.py] ─ pipeline_runs + quality_log tables
-   │
-   ▼
-[streamlit_app.py] ── 3-page live dashboard
+      │
+      ▼
+Fetch Layer
+      │
+      ▼
+Raw Archive (AWS S3)
+      │
+      ▼
+Normalizer
+      │
+      ▼
+Validator
+   ├── Valid Records → MySQL Warehouse
+   └── Invalid Records → Quarantine (MySQL + S3)
+      │
+      ▼
+Quality Metrics Logging
+      │
+      ▼
+Drift Detection (Z-score)
+      │
+      ▼
+Alert Logging & Auto-Resolution
+      │
+      ▼
+Streamlit Monitoring Dashboard
+      │
+      ▼
+Scheduler (Every 5 Minutes)
 ```
 
 ---
 
-## Project Structure
+<img width="1536" height="1024" alt="ChatGPT Image May 11, 2026, 02_33_13 PM" src="https://github.com/user-attachments/assets/f98483c5-623a-495a-a59e-01f737d7f755" />
 
-```
-innovista/
+# ⚙️ Core Features
+
+## 🔹 Data Ingestion
+
+* Fetches hourly weather data for 20 Indian cities from Open-Meteo API
+* Implements retry logic and timeout handling
+* Structured logging for observability
+* Automated polling every 5 minutes
+
+---
+
+## 🔹 Schema Normalization
+
+Converts raw API payloads into a standardized internal event schema for consistent downstream processing.
+
+---
+
+## 🔹 Data Quality Validation
+
+Applies sequential validation rules including:
+
+* Missing field checks
+* Null checks
+* Type validation
+* Numeric range validation
+* Timestamp validation
+* Freshness validation
+* Duplicate detection
+
+---
+
+## 🔹 Quarantine Workflow
+
+Invalid records are prevented from entering the warehouse and instead stored for investigation.
+
+Includes:
+
+* Failure reason logging
+* Quarantined record tracking
+* Optional S3 archival
+
+---
+
+## 🔹 Raw Data Archival
+
+Archives every raw API payload to AWS S3 using partitioned folder structures for:
+
+* Data lineage
+* Replay capability
+* Auditability
+* Historical debugging
+
+---
+
+## 🔹 Statistical Drift Detection
+
+Detects abnormal changes in incoming weather metrics using Z-score analysis against historical baselines.
+
+Monitored metrics:
+
+* Temperature
+* Humidity
+* Wind speed
+* Pressure
+
+Severity levels:
+
+* LOW
+* MEDIUM
+* HIGH
+
+---
+
+## 🔹 Alert Lifecycle Management
+
+* Deduplicates active alerts
+* Prevents alert flooding
+* Automatically resolves alerts when metrics return to normal
+* Tracks resolution timestamps
+
+---
+
+## 🔹 Monitoring Dashboard
+
+Interactive Streamlit dashboard providing:
+
+### Overview
+
+* Pipeline KPIs
+* Pass/fail rate
+* Records processed
+* Run duration
+* Recent pipeline runs
+
+### Data Quality & Quarantine
+
+* Validation failure trends
+* Failure reason distribution
+* Quarantine insights
+
+### Drift Monitoring
+
+* Active alerts
+* Severity breakdown
+* Z-score analysis
+* Auto-resolved alerts
+
+---
+
+## 🔹 Scheduler Automation
+
+Pipeline runs automatically every 5 minutes using a scheduler service.
+
+---
+
+# 🛠 Tech Stack
+
+| Layer              | Technology          |
+| ------------------ | ------------------- |
+| Language           | Python 3.11+        |
+| Database           | MySQL               |
+| Cloud Storage      | AWS S3 (Boto3)      |
+| Dashboard          | Streamlit           |
+| Data Processing    | Pandas              |
+| Visualization      | Matplotlib, Seaborn |
+| HTTP Client        | Requests            |
+| Scheduler          | Schedule            |
+| Environment Config | python-dotenv       |
+
+---
+
+# 📂 Project Structure
+
+```text
+InnoVista/
 │
-├── app/                        # Shared application layer
-│   ├── config.py               # Pydantic settings (reads .env)
-│   ├── constants.py            # All magic values (thresholds, table names, city list)
-│   ├── logger.py               # Structured logging setup
-│   └── utils.py                # UTC helpers, UUID gen, safe_float, S3 key builder
+├── app/
+│   ├── config.py
+│   ├── constants.py
+│   ├── logger.py
+│   └── utils.py
 │
-├── warehouse/                  # MySQL layer
-│   ├── db.py                   # Connection + cursor context manager
-│   ├── loader.py               # INSERT clean records
-│   ├── metrics_logger.py       # pipeline_runs + quality_log writes
-│   ├── queries.py              # All read-only dashboard queries
-│   └── schema.sql              # DDL — run once to initialise DB
+├── ingestion/
+│   ├── fetch_api.py
+│   ├── normalizer.py
+│   ├── s3_writer.py
+│   └── scheduler.py
 │
-├── ingestion/                  # Data acquisition layer
-│   ├── fetch_api.py            # Open-Meteo HTTP client (retry logic)
-│   ├── normalizer.py           # Raw JSON → internal event schema
-│   ├── s3_writer.py            # Raw + quarantine S3 archival
-│   └── scheduler.py           # APScheduler wrapper
+├── validation/
+│   ├── validator.py
+│   └── quarantine.py
 │
-├── validation/                 # Data quality layer
-│   ├── rules.py                # Individual rule functions
-│   ├── validator.py            # Rule orchestrator (dependency order)
-│   ├── duplicate_check.py      # Content-based dedup vs MySQL
-│   └── quarantine.py           # Failed record routing (MySQL + S3)
+├── warehouse/
+│   ├── db.py
+│   ├── loader.py
+│   ├── metrics_logger.py
+│   ├── queries.py
+│   └── schema.sql
 │
-├── drift/                      # Statistical drift detection
-│   ├── baseline.py             # 7-day historical mean/std from MySQL
-│   ├── detector.py             # Z-score computation + severity mapping
-│   └── alert_logger.py        # drift_alerts insert + auto-resolve
+├── drift/
+│   ├── baseline.py
+│   ├── detector.py
+│   └── alert_logger.py
 │
 ├── pipeline/
-│   └── run_pipeline.py         # 12-step single pipeline run
+│   └── run_pipeline.py
 │
 ├── dashboard/
-│   └── streamlit_app.py        # 3-page Streamlit dashboard
+│   └── streamlit_app.py
 │
-├── main.py                     # Entry point — startup checks → scheduler
-├── .env                        # ← YOU CREATE THIS (see below)
-└── requirements.txt
+├── logs/
+├── .env
+├── main.py
+├── requirements.txt
+└── README.md
 ```
 
 ---
 
-## Tech Stack
+# 🗄 Database Tables
 
-| Layer | Technology |
-|---|---|
-| Language | Python 3.12 |
-| Weather API | [Open-Meteo](https://open-meteo.com/) (free, no key required) |
-| Database | MySQL 8.0+ |
-| ORM / DB Driver | `mysql-connector-python` |
-| Cloud Storage | AWS S3 via `boto3` (optional) |
-| Scheduler | `schedule` |
-| Dashboard | Streamlit + Matplotlib + Seaborn |
-| Data Processing | Pandas |
-| Config | Pydantic Settings (`.env` file) |
+| Table                  | Purpose                          |
+| ---------------------- | -------------------------------- |
+| `clean_weather_events` | Stores validated weather records |
+| `pipeline_runs`        | Tracks each pipeline execution   |
+| `quality_log`          | Stores validation metrics        |
+| `quarantine_log`       | Stores failed records            |
+| `drift_alerts`         | Stores statistical drift alerts  |
 
 ---
 
-## Prerequisites
+# 🔧 Environment Variables
 
-- Python **3.12+**
-- MySQL **8.0+** running locally or remotely
-- (Optional) AWS account with an S3 bucket and IAM credentials
+Create a `.env` file in the project root.
 
----
+```env
+# Application
+APP_ENV=development
+APP_NAME=InnoVista
+LOG_LEVEL=INFO
+POLL_INTERVAL_SECONDS=300
 
-## Installation
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/your-username/innovista-data-platform.git
-cd innovista-data-platform
-
-# 2. Create and activate a virtual environment
-python -m venv .venv
-source .venv/bin/activate        # Linux / macOS
-.venv\Scripts\activate           # Windows
-
-# 3. Install dependencies
-pip install -r requirements.txt
-```
-
-**`requirements.txt` (minimum):**
-```
-mysql-connector-python>=8.3
-boto3>=1.34
-requests>=2.31
-pandas>=2.2
-streamlit>=1.35
-matplotlib>=3.8
-seaborn>=0.13
-schedule>=1.2
-pydantic-settings>=2.2
-python-dotenv>=1.0
-```
-
----
-
-## Environment Configuration
-
-Create a `.env` file in the project root. **Never commit this file.**
-
-```dotenv
-# ── MySQL ────────────────────────────────────────────
+# MySQL
 MYSQL_HOST=localhost
 MYSQL_PORT=3306
 MYSQL_DATABASE=innovista
-MYSQL_USER=your_db_user
-MYSQL_PASSWORD=your_db_password
+MYSQL_USER=root
+MYSQL_PASSWORD=your_password
 
-# ── AWS S3 (optional — leave blank to run in local mode) ──
+# API
+OPEN_METEO_BASE_URL=https://api.open-meteo.com/v1/forecast
+
+# AWS S3 (Optional)
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
 AWS_DEFAULT_REGION=ap-south-1
 S3_BUCKET_NAME=
-
-# ── Pipeline tuning ───────────────────────────────────
-POLL_INTERVAL_SECONDS=300       # 5 minutes
-
-# ── API ───────────────────────────────────────────────
-OPEN_METEO_BASE_URL=https://api.open-meteo.com/v1/forecast
-
-# ── Dashboard contact (optional) ─────────────────────
-CONTACT_EMAIL=your@email.com
 ```
-
-> **S3 mode detection:** If all three AWS fields are non-empty, S3 archival is enabled. If any are blank, the pipeline runs fully in local/MySQL-only mode — no S3 calls are made.
 
 ---
 
-## Database Setup
+# 🚀 Setup Instructions
 
-Run the schema exactly once against a running MySQL instance:
+## 1️⃣ Clone Repository
+
+```bash
+git clone https://github.com/yourusername/innovista-data-platform.git
+cd innovista-data-platform
+```
+
+---
+
+## 2️⃣ Create Virtual Environment
+
+### macOS/Linux
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### Windows
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+---
+
+## 3️⃣ Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## 4️⃣ Configure Environment Variables
+
+Create a `.env` file using the configuration above.
+
+---
+
+## 5️⃣ Create Database Schema
 
 ```bash
 mysql -u root -p < warehouse/schema.sql
 ```
 
-Or inside the MySQL shell:
-```sql
-source warehouse/schema.sql;
-```
-
-This creates the `innovista` database and five tables:
-
-| Table | Purpose |
-|---|---|
-| `clean_weather_events` | Validated weather records |
-| `pipeline_runs` | Heartbeat — one row per run |
-| `quality_log` | Aggregated pass/fail metrics per run |
-| `quarantine_log` | One row per failed record |
-| `drift_alerts` | Z-score breach alerts with auto-resolve |
-
 ---
 
-## Running the Pipeline
+## 6️⃣ Run Pipeline Service
 
 ```bash
-# Start the pipeline + scheduler (runs every 5 minutes)
 python main.py
 ```
 
-Startup performs two checks before the scheduler starts:
-1. MySQL connectivity + all 5 tables verified
-2. S3 bucket access verified (only if AWS credentials are set)
-
-If either check fails, the process exits with a clear error message pointing to the exact `.env` setting to fix.
-
 ---
 
-## Running the Dashboard
+## 7️⃣ Launch Dashboard
 
-In a **separate terminal** (pipeline and dashboard run independently):
+In a separate terminal:
 
 ```bash
 streamlit run dashboard/streamlit_app.py
 ```
 
-Open `http://localhost:8501` in your browser.
+Open:
 
-**Dashboard pages:**
-- **Overview** — KPI strip, run history table, pass/fail trend, latest city readings
-- **Data Quality & Quarantine** — quality score chart, failure reasons bar chart, quarantine audit table
-- **Drift Monitoring** — severity summary, Z-score scatter by metric, alerts table, per-city alert bar chart
-
-Use the sidebar to filter cities (minimum 4) and select a time window (24h / 7d / 30d). The **Run Pipeline Now** button triggers an immediate run and refreshes the dashboard.
-
-> **Note:** Drift baselines require at least 7 days of clean data to produce statistically reliable Z-scores. The dashboard will show "No drift data yet" until this threshold is met.
+```text
+http://localhost:8501
+```
 
 ---
 
-## Pipeline Step Map
+# 🔄 Pipeline Execution Flow
 
-Each `run_once()` call executes 12 sequential steps:
+Each pipeline run executes the following stages:
 
+```text
+1. Fetch weather data from Open-Meteo
+2. Archive raw payloads to S3
+3. Normalize API responses
+4. Validate records
+5. Load clean data into MySQL
+6. Quarantine invalid records
+7. Log quality metrics
+8. Detect statistical drift
+9. Generate alerts
+10. Auto-resolve recovered alerts
+11. Log pipeline status
+12. Refresh dashboard metrics
 ```
-Step  1  Fetch          HTTP GET Open-Meteo for each city (retry + backoff)
-Step  2  Archive raw    Write raw payloads to S3 raw/ prefix (optional)
-Step  3  Normalize      Raw JSON → internal event schema (closest hour)
-Step  4  Validate       7 sequential quality rules per event
-Step  5  Load clean     INSERT IGNORE into clean_weather_events
-Step  6  Quarantine     Write failed events → MySQL quarantine_log + S3
-Step  7  Log quality    Aggregated pass/fail counts → quality_log
-Step  8  Drift detect   Z-score per city × metric vs 7-day baseline
-Step  9  Log alerts     Insert new drift alerts → drift_alerts
-Step 10  Auto-resolve   Mark alerts that dropped below threshold
-Step 11  Determine      SUCCESS / PARTIAL based on failure counts
-Step 12  Finalise       Write run_end, duration to pipeline_runs
-```
-
-**Run status logic:**
-- `SUCCESS` — zero validation failures and zero load failures
-- `PARTIAL` — some records failed, but pipeline completed
-- `FAILED` — pipeline crashed or produced zero processable events
 
 ---
 
-## Data Quality Rules
+# 📊 Data Quality Rules
 
-Rules run in strict dependency order. Failing an early rule skips downstream rules that would produce misleading results:
+Validation rules include:
 
-| # | Rule | Reason Code | Skips next if fail? |
-|---|---|---|---|
-| 1 | All 12 schema keys present | `missing_required_field` | Yes — all further checks |
-| 2 | No required field is `None` | `null_critical_field` | Yes — type/range checks |
-| 3 | Numeric fields are `int`/`float` | `invalid_type` | Skips range checks only |
-| 4 | Values within physical ranges | `invalid_range_<field>` | No |
-| 5 | Timestamp is valid ISO 8601 | `bad_timestamp` | Yes — freshness check |
-| 6 | Timestamp not future / not stale | `future_timestamp` / `stale_timestamp` | No |
-| 7 | Content-based duplicate check | `duplicate_record` | — (skips load, not quarantine) |
-
-**Range bounds (mirrors MySQL CHECK constraints):**
-
-| Field | Min | Max | Unit |
-|---|---|---|---|
-| temperature | -50 | 60 | °C |
-| humidity | 0 | 100 | % |
-| wind_speed | 0 | 150 | km/h |
-| pressure | 800 | 1200 | hPa |
-| precipitation | 0 | ∞ | mm |
+| Rule                      | Purpose                          |
+| ------------------------- | -------------------------------- |
+| Required field validation | Prevent incomplete records       |
+| Null checks               | Prevent missing critical values  |
+| Type validation           | Ensure numeric correctness       |
+| Range validation          | Enforce realistic weather ranges |
+| Timestamp validation      | Ensure proper formatting         |
+| Freshness validation      | Detect stale/future data         |
+| Duplicate detection       | Prevent duplicate inserts        |
 
 ---
 
-## Drift Detection
+# 📈 Drift Detection
 
-Z-score formula:
+Drift detection uses Z-score analysis:
 
-```
-z = |current_mean − baseline_mean| / baseline_std
-```
+z = \frac{|x - \mu|}{\sigma}
 
-- **Baseline window:** 7 days of clean hourly records per city × metric
-- **Current window:** last 1 hour of clean records
-- **Minimum baseline:** 24 records (≈ 1 full day) required before alerts fire
-- **Metrics monitored:** temperature, humidity, wind_speed, pressure
+Where:
 
-| Severity | Z-score threshold |
-|---|---|
-| LOW | z ≥ 2.0 |
-| MEDIUM | z ≥ 2.5 |
-| HIGH | z ≥ 3.5 |
+* `x` = current metric mean
+* `μ` = historical baseline mean
+* `σ` = baseline standard deviation
 
-**Deduplication:** Only one active (unresolved) alert per city + metric combination is stored. Persistent drift does not create unbounded rows.
+Severity thresholds:
 
-**Auto-resolve:** Each run checks all active alerts. If the current window Z-score has dropped below the LOW threshold, the alert is marked `resolved = 1` with a `resolved_at` timestamp (enabling MTTR analytics).
+| Severity | Threshold |
+| -------- | --------- |
+| LOW      | z ≥ 2.0   |
+| MEDIUM   | z ≥ 2.5   |
+| HIGH     | z ≥ 3.5   |
 
 ---
 
-## S3 Archival (Optional)
+# ☁️ S3 Archival Structure
 
-When AWS credentials are configured two S3 prefixes are used:
+```text
+raw/<city>/<YYYY>/<MM>/<DD>/<HH>/<event_id>.json
 
+quarantine/<city>/<YYYY>/<MM>/<DD>/<HH>/<event_id>.json
 ```
-s3://<bucket>/raw/<city>/<YYYY>/<MM>/<DD>/<HH>/<event_id>.json
-s3://<bucket>/quarantine/<city>/<YYYY>/<MM>/<DD>/<HH>/<event_id>.json
-```
-
-Keys use **ingestion time** (when the pipeline ran), not `event_timestamp`. To find raw archives for a specific weather time, cross-reference against `pipeline_runs.run_start`.
-
-The pipeline continues fully if S3 writes fail — MySQL is the required operational layer. S3 is an optional lineage and replay archive.
 
 ---
+
+# 📊 Dashboard Sections
+
+## Overview
+
+* Pipeline health KPIs
+* Records processed
+* Pass/fail trends
+* Recent pipeline runs
+
+## Data Quality & Quarantine
+
+* Validation failure reasons
+* Quarantined records
+* Quality trends
+
+## Drift Monitoring
+
+* Active alerts
+* Z-score monitoring
+* Severity distribution
+* Auto-resolved alerts
+
+---
+
+# 📈 Example Use Cases
+
+* Data reliability engineering
+* Real-time ETL monitoring
+* Data quality observability
+* Weather analytics pipelines
+* MLOps feature monitoring
+* Operational analytics systems
+
+---
+
+# 🧠 Key Engineering Concepts Demonstrated
+
+* ETL pipeline orchestration
+* Data quality frameworks
+* Statistical anomaly detection
+* Cloud object storage
+* Scheduler-based automation
+* Operational monitoring
+* Data lineage and replay
+* Alert lifecycle management
+* Reliability engineering principles
+
+---
+
+# ✅ Future Improvements
+
+* Docker containerization
+* Kafka streaming ingestion
+* Airflow orchestration
+* CI/CD pipeline integration
+* Great Expectations integration
+* Grafana monitoring
+* Slack/email alert notifications
+* Multi-source ingestion support
 

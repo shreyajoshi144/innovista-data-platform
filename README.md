@@ -470,30 +470,6 @@ quarantine/<city>/<YYYY>/<MM>/<DD>/<HH>/<event_id>.json
 
 ---
 
-# 📈 Example Use Cases
-
-* Data reliability engineering
-* Real-time ETL monitoring
-* Data quality observability
-* Weather analytics pipelines
-* MLOps feature monitoring
-* Operational analytics systems
-
----
-
-# 🧠 Key Engineering Concepts Demonstrated
-
-* ETL pipeline orchestration
-* Data quality frameworks
-* Statistical anomaly detection
-* Cloud object storage
-* Scheduler-based automation
-* Operational monitoring
-* Data lineage and replay
-* Alert lifecycle management
-* Reliability engineering principles
-
----
 
 # ✅ Future Improvements
 
